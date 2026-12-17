@@ -77,9 +77,19 @@ number raised by one (0.3.1 is 1.3.1.0), because the Store does not accept a lea
 - Age rating questionnaire: no violence, sexual content, gambling or user-to-user
   communication inside the app; it does not share the user's location or personal data.
 
-## Not verified yet
+## Testing a packaged install
 
-The packaged app has only been built, never run: installing an unsigned package needs
-Windows' Developer Mode (`Add-AppxPackage -Register build\msix\layout\AppxManifest.xml`).
-Check the tray icon, hotkeys, the AI voice download and "Start with Windows" in a
-packaged install before the first submission.
+Installing an unsigned package needs Windows' Developer Mode:
+`Add-AppxPackage -Register build\msix\layout\AppxManifest.xml`, and afterwards
+`Get-AppxPackage VoxShiftTest.VoxShift | Remove-AppxPackage`.
+
+Checked this way on 2026-12-17 (Windows 11, test identity, version 0.3.1): the window and
+`voxshift-cli` start, Windows grants the microphone on first use without a prompt, audio
+reaches the virtual cable, the global hotkey works, the app quits through its named event,
+the AI voice pack downloads and an AI voice converts on DirectML, and the driver download
+is refused. Not checked: the tray icon by eye, "Start with Windows" (the startup task is
+registered, disabled by default) and updating one Store version over another.
+
+A packaged copy sees files an installer copy left in `%APPDATA%\VoxShift` and
+`%LOCALAPPDATA%\VoxShift` and keeps writing there; only what it newly creates goes to
+`%LOCALAPPDATA%\Packages\<family>\LocalCache`.

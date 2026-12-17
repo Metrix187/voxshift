@@ -41,8 +41,10 @@ def test_packaged_paths_point_into_the_package_folder(monkeypatch, tmp_path):
     monkeypatch.setenv("LOCALAPPDATA", str(tmp_path / "Local"))
     monkeypatch.setattr(paths, "package_family_name", lambda: "Slateweir.VoxShift_abc123")
     cache = tmp_path / "Local" / "Packages" / "Slateweir.VoxShift_abc123" / "LocalCache"
+    (cache / "Roaming" / "VoxShift" / "logs").mkdir(parents=True)  # created by the packaged app
     assert paths.shown(tmp_path / "Roaming" / "VoxShift" / "logs") == cache / "Roaming" / "VoxShift" / "logs"
-    assert paths.shown(tmp_path / "Local" / "VoxShift" / "models") == cache / "Local" / "VoxShift" / "models"
+    # an installer copy already had this folder: Windows keeps using the real one
+    assert paths.shown(tmp_path / "Local" / "VoxShift" / "models") == tmp_path / "Local" / "VoxShift" / "models"
     assert paths.shown(tmp_path / "elsewhere") == tmp_path / "elsewhere"
 
 

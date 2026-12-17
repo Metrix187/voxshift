@@ -40,8 +40,11 @@ PACKAGED = package_family_name() is not None
 
 
 def shown(path) -> Path:
-    """Where the user finds ``path`` in Explorer. Windows keeps a packaged app's AppData
-    files under %LOCALAPPDATA%\\Packages\\<family>\\LocalCache, not at the path the app sees."""
+    """Where the user finds ``path`` in Explorer.
+
+    Windows stores what a packaged app newly creates under AppData in
+    %LOCALAPPDATA%\\Packages\\<family>\\LocalCache, while the app keeps seeing the usual path.
+    Files that were already at the usual path (from an installer copy of VoxShift) stay there."""
     path, family = Path(path), package_family_name()
     local = os.environ.get("LOCALAPPDATA")
     if not family or not local:
@@ -51,9 +54,10 @@ def shown(path) -> Path:
         base = os.environ.get(env)
         if base:
             try:
-                return cache / sub / path.relative_to(base)
+                private = cache / sub / path.relative_to(base)
             except ValueError:
-                pass
+                continue
+            return private if private.exists() else path
     return path
 
 
