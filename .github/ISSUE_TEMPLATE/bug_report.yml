@@ -1,0 +1,27 @@
+name: Bug report
+description: Something in VoxShift doesn't work
+body:
+  - type: textarea
+    attributes:
+      label: What happened?
+      description: What you did, what you expected and what you got instead.
+    validations:
+      required: true
+  - type: input
+    attributes:
+      label: VoxShift version
+      placeholder: "0.3.1"
+    validations:
+      required: true
+  - type: textarea
+    attributes:
+      label: Diagnostics
+      description: >
+        In VoxShift open Settings > Virtual microphone > Copy diagnostics and paste here
+        (or run `voxshift-cli doctor` in the install folder). It lists your audio devices and
+        where your voice is going, and contains no personal data.
+      render: text
+  - type: input
+    attributes:
+      label: Windows version and graphics card
+      placeholder: "Windows 11, RTX 3060"

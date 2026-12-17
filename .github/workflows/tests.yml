@@ -1,0 +1,20 @@
+# Runs the test suite on every push and pull request. The AI parity tests need PyTorch and the
+# model files, so they skip themselves here.
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+      - run: python -m pip install --disable-pip-version-check -r packaging/requirements-build.txt pytest
+      - run: python -m pytest -q -rs

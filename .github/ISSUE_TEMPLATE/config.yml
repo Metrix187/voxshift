@@ -1,0 +1,5 @@
+blank_issues_enabled: true
+contact_links:
+  - name: Other apps can't hear me
+    url: https://github.com/Metrix187/voxshift#other-apps-cant-hear-you
+    about: Check these six steps first; they solve most "Discord hears nothing" problems.
