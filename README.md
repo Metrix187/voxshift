@@ -2,6 +2,12 @@
 
 # VoxShift
 
+<p align="center">
+<a href="https://github.com/Metrix187/voxshift/releases/latest"><img src="https://img.shields.io/github/v/release/Metrix187/voxshift?label=download" alt="Latest release"></a>
+<a href="https://github.com/Metrix187/voxshift/releases"><img src="https://img.shields.io/github/downloads/Metrix187/voxshift/total" alt="Downloads"></a>
+<a href="LICENSE"><img src="https://img.shields.io/github/license/Metrix187/voxshift" alt="GPL-3.0"></a>
+</p>
+
 **VoxShift is a free, open-source real-time voice changer for Windows and an
 alternative to commercial voice changers.** It offers the features you'd
 expect from those apps:
@@ -13,6 +19,10 @@ expect from those apps:
 
 Everything runs locally on your PC. There's no account, subscription or
 telemetry.
+
+<p align="center"><img src="docs/screenshot-ai-voice.png" width="760" alt="VoxShift with an AI voice: quality, smoothing, pitch and formant controls"></p>
+
+If VoxShift is useful to you, a star helps other people find it.
 
 ## Download
 
