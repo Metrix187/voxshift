@@ -47,6 +47,25 @@ def default_hostapi() -> str:
     return names[0]
 
 
+def default_device_name(kind: str, hostapi: str | None = None) -> str | None:
+    """Name of Windows' default input/output device for a host API (None = there is none)."""
+    api = hostapi or default_hostapi()
+    h = next(h for h in sd.query_hostapis() if h["name"] == api)
+    idx = h[f"default_{kind}_device"]
+    return sd.query_devices(idx)["name"] if idx >= 0 else None
+
+
+def real_microphone(index: int, hostapi: str) -> int:
+    """``index`` unless it is a virtual cable's capture end: then the first real microphone.
+
+    A virtual cable can end up as Windows' default recording device. Recording from it would
+    feed VoxShift its own output instead of your voice, and other apps would hear silence."""
+    from .cable import is_cable_capture
+    if index >= 0 and not is_cable_capture(sd.query_devices(index)["name"]):
+        return index
+    return next((d["index"] for d in list_devices("input", hostapi) if not is_cable_capture(d["name"])), index)
+
+
 class NoVirtualCable(RuntimeError):
     pass
 
@@ -71,6 +90,8 @@ def resolve_device(spec: str | int | None, kind: str, hostapi: str | None = None
         if hostapi:
             h = next(h for h in sd.query_hostapis() if h["name"] == hostapi)
             idx = h[f"default_{kind}_device"]
+            if kind == "input":
+                idx = real_microphone(idx, hostapi)
             return idx if idx >= 0 else None
         return None
     if isinstance(spec, int) or str(spec).isdigit():

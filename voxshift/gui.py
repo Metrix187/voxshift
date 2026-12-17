@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import logging
 import logging.handlers
+import os
 import queue
 import sys
 import tempfile
@@ -17,8 +18,8 @@ from pathlib import Path
 from tkinter import filedialog, messagebox, ttk
 
 from . import __version__, winsys
-from .audio.cable import find_cables, install_vbcable
-from .audio.engine import AudioEngine, NoVirtualCable, default_hostapi, list_devices
+from .audio.cable import find_cables, install_vbcable, is_cable_capture, is_cable_playback
+from .audio.engine import AudioEngine, NoVirtualCable, default_device_name, default_hostapi, list_devices
 from .paths import FROZEN, log_dir
 from .presets import (NEEDS_DOWNLOAD, SMOOTHING, build_processor, create_ai_voice, delete_user_voice, is_ai,
                       list_presets, smoothing_overrides, unavailable_reason)
@@ -139,6 +140,10 @@ class SettingsDialog(tk.Toplevel):
         ttk.Label(vmic, text=text, wraplength=420, justify="left").pack(anchor="w")
         ttk.Button(vmic, text="Install VB-CABLE…", command=app.install_cable).pack(anchor="w", pady=10)
         ttk.Button(vmic, text="Test virtual microphone", command=app.test_cable).pack(anchor="w")
+        ttk.Button(vmic, text="Copy diagnostics", command=app.copy_diagnostics).pack(anchor="w", pady=10)
+        ttk.Label(vmic, foreground="#999", wraplength=420, justify="left",
+                  text="Other apps can't hear you? Copy diagnostics and paste them into your bug report."
+                  ).pack(anchor="w")
 
         general = ttk.Frame(nb, padding=12)
         nb.add(general, text="General")
@@ -451,7 +456,7 @@ class App:
             self.engine = AudioEngine(mic, output, monitor, samplerate=SR, blocksize=512, hostapi=self.hostapi)
             self.apply_toggles(save=False)
             self.engine.start()
-            self.banner.pack_forget()
+            self._routing_banner()
         except NoVirtualCable:
             self.engine = None
             self._show_banner("No virtual microphone installed — Discord, OBS and games can't hear VoxShift yet.")
@@ -474,12 +479,35 @@ class App:
         if h["default_output_device"] < 0:
             return None
         name = sd.query_devices(h["default_output_device"])["name"]
-        return None if any(name == c.playback for c in find_cables(self.hostapi)) else name
+        return None if is_cable_playback(name) else name
 
-    def _show_banner(self, text, button=True):
+    def _show_banner(self, text, button=True, action=None):
+        """``action`` = (label, command) replaces the default "Set up virtual microphone" button."""
+        label, command = action or ("Set up virtual microphone", self.install_cable)
         self.banner_text.config(text=text)
+        self.banner_btn.config(text=label, command=command)
         self.banner_btn.pack(side="right") if button else self.banner_btn.pack_forget()
         self.banner.pack(fill="x", after=self.root.winfo_children()[0])
+
+    def _routing_banner(self):
+        """Say so when the audio is running but other apps cannot hear the voice."""
+        import sounddevice as sd
+
+        from .diagnostics import find_issues
+        out = sd.query_devices(self.engine.output_device)["name"]
+        issues = find_issues(out, None, default_device_name("output", self.hostapi), find_cables(self.hostapi))
+        actions = {"output-not-virtual": ("Use virtual microphone", self.use_virtual_output),
+                   "default-output-is-cable": ("Open sound settings", lambda: os.startfile("ms-settings:sound"))}
+        issue = next((i for i in issues if i.code in actions), None)
+        if issue:
+            self._show_banner(issue.text, action=actions[issue.code])
+        else:
+            self.banner.pack_forget()
+
+    def use_virtual_output(self):
+        self.s.output_device = "virtual"
+        self.s.save()
+        self.restart_engine()
 
     def apply_toggles(self, save=True):
         s = self.s
@@ -504,6 +532,9 @@ class App:
             lat = f"   ·   latency ≈ {1000 * self.engine.processor.latency / SR + self.engine.stream_latency_ms:.0f} ms"
         missing = getattr(self, "_missing", [])
         note = f"   ·   “{missing[0]}” isn't connected, using the system default" if missing else ""
+        if not self.s.input_device and is_cable_capture(default_device_name("input", self.hostapi) or ""):
+            used = sd.query_devices(self.engine.input_device)["name"]
+            note += f"   ·   Windows' default mic is the virtual microphone, using “{used}”"
         self.status.set(mic + lat + note)
 
     # -------------------------------------------------------------- virtual mic
@@ -533,6 +564,19 @@ class App:
         sd._terminate()  # re-enumerate devices so the new endpoints appear
         sd._initialize()
         self.restart_engine()
+
+    def copy_diagnostics(self):
+        from .diagnostics import report
+        try:
+            text = report(self.s, self.hostapi)
+        except Exception as e:
+            log.exception("diagnostics failed")
+            text = f"diagnostics failed: {type(e).__name__}: {e}"
+        self.root.clipboard_clear()
+        self.root.clipboard_append(text)
+        found = text[text.find("problems found"):].split("\n\n")[0] if "problems found" in text else text
+        messagebox.showinfo("Diagnostics copied", "Copied to the clipboard. Paste it into your bug report."
+                                                  f"\n\n{found}")
 
     def test_cable(self):
         from .audio.cable import self_test

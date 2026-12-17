@@ -27,3 +27,13 @@ def test_half_a_cable_is_not_a_cable():
 def test_cable_a_is_not_mistaken_for_cable():
     devices = [dev("CABLE-A Input (VB-Audio Cable A)", 0, 8), dev("CABLE-A Output (VB-Audio Cable A)", 8, 0)]
     assert [c.label for c in find_cables(devices=devices)] == ["VB-CABLE A"]
+
+
+def test_knows_both_ends_of_a_cable():
+    from voxshift.audio.cable import is_cable_capture, is_cable_playback
+    assert is_cable_playback("CABLE Input (VB-Audio Virtual Cable)")
+    assert is_cable_playback("CABLE In 16ch (VB-Audio Virtual Cable)")  # same cable, second endpoint
+    assert is_cable_capture("CABLE Output (VB-Audio Virtual Cable)")
+    assert not is_cable_playback("Speakers (Realtek(R) Audio)")
+    assert not is_cable_capture("Microphone (USB Audio Device)")
+    assert not is_cable_capture("CABLE Input (VB-Audio Virtual Cable)")

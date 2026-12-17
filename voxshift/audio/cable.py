@@ -44,6 +44,24 @@ class Cable:
     caveat: str = ""
 
 
+# VB-CABLE's second playback endpoint: it feeds the same "CABLE Output" microphone
+_EXTRA_PLAYBACK = ("CABLE In 16ch",)
+
+
+def _matches(name: str, prefixes) -> bool:
+    return any(name.lower().startswith(p.lower()) for p in prefixes)
+
+
+def is_cable_playback(name: str) -> bool:
+    """True for the end of a known virtual cable that VoxShift (or Windows) plays into."""
+    return _matches(name, [k[1] for k in KNOWN_CABLES] + list(_EXTRA_PLAYBACK))
+
+
+def is_cable_capture(name: str) -> bool:
+    """True for the end of a known virtual cable that other apps use as their microphone."""
+    return _matches(name, [k[2] for k in KNOWN_CABLES])
+
+
 def find_cables(hostapi: str | None = None, devices=None) -> list[Cable]:
     """Return every known virtual cable whose playback AND capture ends are present."""
     if devices is None:

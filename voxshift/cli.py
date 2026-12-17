@@ -91,6 +91,11 @@ def cmd_cable(a):
             print(f"    note: {c.caveat}")
 
 
+def cmd_doctor(a):
+    from .diagnostics import report
+    print(report(hostapi=a.hostapi, test=not a.no_test))
+
+
 def cmd_models(a):
     import json
     from pathlib import Path
@@ -216,6 +221,11 @@ def build_parser() -> argparse.ArgumentParser:
     s.add_argument("--hostapi")
     s.set_defaults(fn=cmd_cable)
 
+    s = sub.add_parser("doctor", help="show where your voice goes and what stops other apps hearing it")
+    s.add_argument("--no-test", action="store_true", help="skip the loopback tone and microphone level tests")
+    s.add_argument("--hostapi")
+    s.set_defaults(fn=cmd_doctor)
+
     s = sub.add_parser("models", help="AI voice pack: status / download / pack / assemble")
     s.add_argument("action", choices=["status", "download", "pack", "assemble"])
     s.add_argument("--model", help="pack: model folder (default: the installed one)")
@@ -238,6 +248,9 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv=None):
     a = build_parser().parse_args(argv)
+    for stream in (sys.stdout, sys.stderr):  # device names may not fit the console's code page
+        if stream is not None and hasattr(stream, "reconfigure"):
+            stream.reconfigure(errors="replace")
     if getattr(sys, "frozen", False):  # the installer runs us hidden: keep a record
         import logging
 

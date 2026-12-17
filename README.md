@@ -47,6 +47,26 @@ The standard installer is a web installer:
 - [x] **100 % offline and private**: no account, no telemetry, no cloud processing.
 - [x] **Command line** too: `voxshift-cli convert in.wav out.wav -v demon`.
 
+## Other apps can't hear you?
+
+VoxShift plays your changed voice into **CABLE Input**, and other apps pick it
+up from **CABLE Output**. If Discord, OBS or a game hears nothing, or hears
+your normal voice, check these in order:
+
+1. **In the other app, the microphone must be `CABLE Output (VB-Audio Virtual Cable)`**, not "Default" and not your real microphone. In Discord that's *User Settings → Voice & Video → Input Device*.
+2. **In VoxShift, *Settings → Audio → Voice output* must be `virtual`.** If it points at your speakers or headset you hear the voice yourself, but nothing reaches other apps. To listen to yourself, switch on **Hear myself** instead.
+3. **VoxShift's status bar** (bottom of the window) should read *In Discord/OBS/games pick the microphone "CABLE Output …"*. The **Voice changer** switch must be on and **Mute mic** off, and VoxShift has to keep running (closing the window leaves it in the tray).
+4. ***Settings → Virtual microphone → Test virtual microphone*** plays a tone through the cable and says whether it arrived.
+5. **In Windows sound settings**, your real speakers and microphone should be the default devices, not the CABLE ones. Installing an audio driver can change the defaults.
+6. In Discord, if the meter moves in VoxShift but not in Discord, turn off *Noise Suppression* and *Automatically determine input sensitivity* to rule them out.
+
+Still stuck? Run `voxshift-cli doctor` in the install folder (or
+*Settings → Virtual microphone → Copy diagnostics*) and paste the output
+into an [issue](../../issues). It lists your audio devices, where the voice
+is going and what looks wrong; it contains no personal data. (Both arrive
+with the release after 0.3.0; until then, paste the output of
+`voxshift-cli cable` and `voxshift-cli devices`.)
+
 ## How it compares
 
 | | **VoxShift** | Typical commercial voice changer |

@@ -22,10 +22,13 @@ def app(monkeypatch, tmp_path):
     monkeypatch.setattr(winsys, "NamedEvent", NoEvent)
     for name in ("restart_engine", "register_hotkeys", "_start_tray", "_first_run"):
         monkeypatch.setattr(gui.App, name, lambda self: None)
-    try:
-        root = tk.Tk()
-    except tk.TclError as e:
-        pytest.skip(f"no display: {e}")
+    for attempt in range(3):  # a second Tk() in one process sometimes fails to find init.tcl on Windows
+        try:
+            root = tk.Tk()
+            break
+        except tk.TclError as e:
+            if attempt == 2:
+                pytest.skip(f"no display: {e}")
     root.withdraw()
     return gui.App(root)
 
@@ -39,3 +42,62 @@ def test_tray_quit_during_tick_is_clean(app):
     with pytest.raises(tk.TclError):
         app.root.winfo_exists()
     app.quit()  # a second request (hotkey, installer) is a harmless no-op
+
+
+CABLE_IN, CABLE_OUT = "CABLE Input (VB-Audio Virtual Cable)", "CABLE Output (VB-Audio Virtual Cable)"
+SPEAKERS = "Speakers (Realtek(R) Audio)"
+
+
+@pytest.fixture
+def routed(app, monkeypatch):
+    """The app with a fake running engine; returns a function that points its output at a device."""
+    import sounddevice as sd
+
+    from voxshift import gui
+    from voxshift.audio.cable import Cable
+
+    class Engine:
+        output_device = 0
+
+    names = {}
+    monkeypatch.setattr(sd, "query_devices", lambda i=None: {"name": names["out"]})
+    monkeypatch.setattr(gui, "find_cables", lambda api=None: [Cable("VB-CABLE", CABLE_IN, CABLE_OUT)])
+    monkeypatch.setattr(gui, "default_device_name", lambda kind, api=None: names["default"])
+    app.engine = Engine()
+    app.root.deiconify()  # winfo_ismapped needs a mapped window
+    app.root.update()
+
+    def route(out, default=SPEAKERS):
+        names.update(out=out, default=default)
+        app._routing_banner()
+        app.root.update()
+        return bool(app.banner.winfo_ismapped())
+    yield route
+    app.engine = None
+    app.quit()
+
+
+def test_banner_when_the_voice_misses_the_virtual_microphone(routed, app):
+    assert routed(SPEAKERS)
+    assert SPEAKERS in app.banner_text.cget("text")
+    assert app.banner_btn.cget("text") == "Use virtual microphone"
+    app.banner_btn.invoke()  # restart_engine is stubbed: only the setting changes
+    assert app.s.output_device == "virtual"
+    assert not routed(CABLE_IN)
+
+
+def test_banner_when_windows_plays_everything_into_the_cable(routed, app):
+    assert routed(CABLE_IN, default=CABLE_IN)
+    assert app.banner_btn.cget("text") == "Open sound settings"
+    assert not routed(CABLE_IN, default=SPEAKERS)
+
+
+def test_copy_diagnostics_fills_the_clipboard(app, monkeypatch):
+    from voxshift import diagnostics, gui
+    shown = []
+    monkeypatch.setattr(diagnostics, "report", lambda s, api: "devices...\n\nproblems found:\n  * muted\n\ninput devices:")
+    monkeypatch.setattr(gui.messagebox, "showinfo", lambda title, text: shown.append(text))
+    app.copy_diagnostics()
+    assert app.root.clipboard_get().startswith("devices...")
+    assert "* muted" in shown[0] and "input devices" not in shown[0]
+    app.quit()
