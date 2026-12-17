@@ -68,9 +68,7 @@ your normal voice, check these in order:
 Still stuck? Run `voxshift-cli doctor` in the install folder (or
 *Settings → Virtual microphone → Copy diagnostics*) and paste the output
 into an [issue](../../issues). It lists your audio devices, where the voice
-is going and what looks wrong; it contains no personal data. (Both arrive
-with the release after 0.3.0; until then, paste the output of
-`voxshift-cli cable` and `voxshift-cli devices`.)
+is going and what looks wrong; it contains no personal data.
 
 ## How it compares
 

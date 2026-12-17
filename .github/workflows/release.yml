@@ -60,6 +60,23 @@ jobs:
       - name: App (PyInstaller)
         run: python packaging/build.py --no-installer
 
+      - name: Smoke test and file list
+        run: |
+          & "build/dist/VoxShift/voxshift-cli.exe" voices
+          if ($LASTEXITCODE) { throw "voxshift-cli.exe did not start" }
+          $root = (Resolve-Path build/dist/VoxShift).Path
+          Get-ChildItem $root -Recurse -File | ForEach-Object { $_.FullName.Substring($root.Length + 1).Replace('\', '/') } |
+            Sort-Object | Set-Content build/app-files.txt
+          "$((Get-Content build/app-files.txt).Count) files in the app folder"
+
+      - name: Keep the app's file list
+        uses: actions/upload-artifact@v7
+        with:
+          name: app-files
+          path: build/app-files.txt
+          if-no-files-found: error
+          retention-days: 14
+
       - name: Upload the unsigned executables
         id: unsigned-exes
         if: env.SIGN == 'true'
