@@ -23,6 +23,8 @@ telemetry.
 
 <p align="center"><img src="docs/screenshot-ai-voice.png" width="760" alt="VoxShift with an AI voice: quality, smoothing, pitch and formant controls"></p>
 
+**Hear it** (6-second clips of a synthetic test voice): [original](docs/samples/original.wav) → [robot](docs/samples/robot.wav) · [demon](docs/samples/demon.wav) · [deep](docs/samples/deep.wav) · [male to female](docs/samples/male-to-female.wav). AI voice: [target voice](docs/samples/ai-target.wav) → [the original converted to it](docs/samples/ai-clone.wav).
+
 If VoxShift is useful to you, a star helps other people find it.
 
 ## Download
