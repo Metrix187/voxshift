@@ -107,6 +107,25 @@ jobs:
         if: env.SIGN == 'true'
         run: Copy-Item build/signed-exes/*.exe build/dist/VoxShift/ -Force
 
+      # Microsoft Store package. The Store signs it, so it is built after the executables are
+      # signed and needs no signing of its own. Without the repository variables below it gets a
+      # test identity (fine for inspection, rejected by the Store).
+      - name: Store package (MSIX)
+        env:
+          MSIX_IDENTITY_NAME: ${{ vars.MSIX_IDENTITY_NAME }}
+          MSIX_PUBLISHER: ${{ vars.MSIX_PUBLISHER }}
+          MSIX_PUBLISHER_DISPLAY_NAME: ${{ vars.MSIX_PUBLISHER_DISPLAY_NAME }}
+        run: python packaging/build_msix.py
+
+      - name: Keep the Store package
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoxShift-${{ steps.version.outputs.version }}-store-msix
+          path: build/VoxShift-*-store.msix
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
       - name: Installers (Inno Setup)
         run: |
           python packaging/build.py --skip-pyinstaller

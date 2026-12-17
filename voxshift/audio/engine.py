@@ -71,10 +71,18 @@ class NoVirtualCable(RuntimeError):
 
 
 _CLI = "voxshift-cli" if getattr(sys, "frozen", False) else "python -m voxshift"
-NO_CABLE_HELP = (
-    "No virtual microphone found, so other apps cannot hear VoxShift.\n"
-    f"  * install VB-CABLE:  {_CLI} cable --install   (or 'Set up virtual microphone' in the app)\n"
-    "  * or pass --output <device> to send the voice somewhere else")
+
+
+def _no_cable_help() -> str:
+    from ..paths import PACKAGED, VBCABLE_PAGE
+    how = (f"install the free VB-CABLE driver from {VBCABLE_PAGE}" if PACKAGED else
+           f"install VB-CABLE:  {_CLI} cable --install   (or 'Set up virtual microphone' in the app)")
+    return ("No virtual microphone found, so other apps cannot hear VoxShift.\n"
+            f"  * {how}\n"
+            "  * or pass --output <device> to send the voice somewhere else")
+
+
+NO_CABLE_HELP = _no_cable_help()
 
 
 def resolve_device(spec: str | int | None, kind: str, hostapi: str | None = None) -> int | None:

@@ -72,7 +72,9 @@ def report(settings=None, hostapi: str | None = None, test: bool = True) -> str:
     from .settings import Settings
     s = settings or Settings.load()
     api = hostapi or default_hostapi()
-    lines = [f"VoxShift {__version__} ({'installed app' if getattr(sys, 'frozen', False) else 'source'}), "
+    from .paths import PACKAGED
+    kind = "Store app" if PACKAGED else "installed app" if getattr(sys, "frozen", False) else "source"
+    lines = [f"VoxShift {__version__} ({kind}), "
              f"{platform.system()} {platform.release()} {platform.version()}",
              f"host API: {api}"]
     default_in, default_out = default_device_name("input", api), default_device_name("output", api)

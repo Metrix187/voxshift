@@ -134,7 +134,8 @@ def autostart_command() -> str:
 
 
 def get_autostart(name: str = "VoxShift") -> bool:
-    if not IS_WIN:
+    from .paths import PACKAGED
+    if not IS_WIN or PACKAGED:  # a packaged app starts through its manifest's startup task instead
         return False
     import winreg
     try:
@@ -146,7 +147,8 @@ def get_autostart(name: str = "VoxShift") -> bool:
 
 
 def set_autostart(enabled: bool, name: str = "VoxShift") -> None:
-    if not IS_WIN:
+    from .paths import PACKAGED
+    if not IS_WIN or PACKAGED:  # its Run key would be private to the package: Windows never reads it
         return
     import winreg
     with winreg.OpenKey(winreg.HKEY_CURRENT_USER, RUN_KEY, 0, winreg.KEY_SET_VALUE) as k:
@@ -161,7 +163,8 @@ def set_autostart(enabled: bool, name: str = "VoxShift") -> None:
 
 def set_app_id(app_id: str = "VoxShift.App") -> None:
     """Own taskbar identity/icon instead of python.exe's."""
-    if IS_WIN:
+    from .paths import PACKAGED
+    if IS_WIN and not PACKAGED:  # a packaged app already has its identity from the package
         ctypes.windll.shell32.SetCurrentProcessExplicitAppUserModelID(app_id)
 
 

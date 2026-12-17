@@ -169,6 +169,11 @@ PyTorch is involved. The workflow signs the executables and installers
 (see [Code signing policy](#code-signing-policy)) and publishes the release
 with the notes in `packaging/notes/<version>.md`.
 
+`packaging/build_msix.py` packs the same app folder as an MSIX for the
+Microsoft Store, which signs the package itself. Store rules don't let an app
+install drivers, so a Store copy of VoxShift doesn't set up VB-CABLE for you:
+it opens vb-audio.com instead. It is not in the Store yet.
+
 The developer install can also run the AI voices in PyTorch with a CUDA-graph
 solver (`ai-whisper-small`, `ai-realtime`). These have lower latency on
 NVIDIA GPUs.

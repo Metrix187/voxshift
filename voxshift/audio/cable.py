@@ -134,6 +134,9 @@ def download_vbcable(dest: Path | None = None) -> Path:
     the pack beside it)."""
     if platform.system() != "Windows":
         raise RuntimeError("VB-CABLE's installer is Windows-only (macOS: use BlackHole)")
+    from ..paths import PACKAGED, VBCABLE_PAGE
+    if PACKAGED:  # Store apps may not install drivers or run with administrator rights
+        raise RuntimeError(f"the Microsoft Store version cannot install drivers: get VB-CABLE from {VBCABLE_PAGE}")
     work = Path(tempfile.mkdtemp(prefix="vbcable-"))
     archive = work / "VBCABLE_Driver_Pack45.zip"
     print(f"downloading {VBCABLE_URL}")

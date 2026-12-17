@@ -101,3 +101,15 @@ def test_copy_diagnostics_fills_the_clipboard(app, monkeypatch):
     assert app.root.clipboard_get().startswith("devices...")
     assert "* muted" in shown[0] and "input devices" not in shown[0]
     app.quit()
+
+
+def test_store_version_sends_the_user_to_vb_audio_instead_of_installing(app, monkeypatch):
+    from voxshift import gui
+    opened = []
+    monkeypatch.setattr(gui, "PACKAGED", True)
+    monkeypatch.setattr(gui.messagebox, "askokcancel", lambda *a, **k: True)
+    monkeypatch.setattr(gui.os, "startfile", opened.append, raising=False)
+    monkeypatch.setattr(gui, "install_vbcable", lambda **k: pytest.fail("must not install a driver"))
+    app.install_cable()
+    assert opened == [gui.VBCABLE_PAGE]
+    app.quit()

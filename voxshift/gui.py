@@ -20,7 +20,7 @@ from tkinter import filedialog, messagebox, ttk
 from . import __version__, winsys
 from .audio.cable import find_cables, install_vbcable, is_cable_capture, is_cable_playback
 from .audio.engine import AudioEngine, NoVirtualCable, default_device_name, default_hostapi, list_devices
-from .paths import FROZEN, log_dir
+from .paths import FROZEN, PACKAGED, VBCABLE_PAGE, log_dir, shown
 from .presets import (NEEDS_DOWNLOAD, SMOOTHING, build_processor, create_ai_voice, delete_user_voice, is_ai,
                       list_presets, smoothing_overrides, unavailable_reason)
 from .settings import Settings
@@ -138,7 +138,8 @@ class SettingsDialog(tk.Toplevel):
         text = ("\n".join(f"• {c.label}: apps select '{c.capture}'" for c in cables)
                 or "No virtual microphone is installed, so other apps cannot hear VoxShift.")
         ttk.Label(vmic, text=text, wraplength=420, justify="left").pack(anchor="w")
-        ttk.Button(vmic, text="Install VB-CABLE…", command=app.install_cable).pack(anchor="w", pady=10)
+        ttk.Button(vmic, text="Get VB-CABLE…" if PACKAGED else "Install VB-CABLE…",
+                   command=app.install_cable).pack(anchor="w", pady=10)
         ttk.Button(vmic, text="Test virtual microphone", command=app.test_cable).pack(anchor="w")
         ttk.Button(vmic, text="Copy diagnostics", command=app.copy_diagnostics).pack(anchor="w", pady=10)
         ttk.Label(vmic, foreground="#999", wraplength=420, justify="left",
@@ -150,7 +151,11 @@ class SettingsDialog(tk.Toplevel):
         self.autostart = tk.BooleanVar(value=winsys.get_autostart())
         self.minimized = tk.BooleanVar(value=s.start_minimized)
         self.to_tray = tk.BooleanVar(value=s.close_to_tray)
-        ttk.Checkbutton(general, text="Start with Windows", variable=self.autostart).pack(anchor="w", pady=2)
+        if PACKAGED:  # Store apps start through Windows' own startup list, not a registry entry
+            ttk.Button(general, text="Start with Windows: open Startup apps…",
+                       command=lambda: os.startfile("ms-settings:startupapps")).pack(anchor="w", pady=2)
+        else:
+            ttk.Checkbutton(general, text="Start with Windows", variable=self.autostart).pack(anchor="w", pady=2)
         ttk.Checkbutton(general, text="Start minimized to the tray", variable=self.minimized).pack(anchor="w", pady=2)
         ttk.Checkbutton(general, text="Closing the window keeps VoxShift running in the tray",
                         variable=self.to_tray).pack(anchor="w", pady=2)
@@ -602,6 +607,14 @@ class App:
 
     # -------------------------------------------------------------- virtual mic
     def install_cable(self):
+        if PACKAGED:  # the Store version may not install drivers: send the user to VB-Audio instead
+            if messagebox.askokcancel(
+                    "Set up virtual microphone",
+                    "Other apps hear VoxShift through the free VB-CABLE driver by VB-Audio, which this "
+                    "version of VoxShift can't install for you.\n\nOpen vb-audio.com to download it? "
+                    "Run its setup, restart Windows if it asks, then start VoxShift again."):
+                os.startfile(VBCABLE_PAGE)
+            return
         if not messagebox.askokcancel(
                 "Set up virtual microphone",
                 "VoxShift will download the free VB-CABLE driver from vb-audio.com, check its signature "
@@ -877,7 +890,7 @@ def main(argv: list[str] | None = None):
 
     def report(exc, val, tb):
         log.error("unhandled UI error", exc_info=(exc, val, tb))
-        messagebox.showerror("VoxShift", f"{exc.__name__}: {val}\n\nDetails were written to {log_dir()}")
+        messagebox.showerror("VoxShift", f"{exc.__name__}: {val}\n\nDetails were written to {shown(log_dir())}")
     root.report_callback_exception = report
     App(root, minimized="--minimized" in argv)
     root.mainloop()
