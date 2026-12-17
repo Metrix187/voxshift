@@ -21,6 +21,7 @@ class Settings:
     monitor_gain_db: float = -6.0
     diffusion_steps: int = 6
     ai_smoothing: str = "off"  # presets.SMOOTHING level
+    ai_tone: dict = field(default_factory=dict)  # AI voice key -> [pitch, formant] in semitones
     soundboard_dir: str = ""
     start_minimized: bool = False
     close_to_tray: bool = True

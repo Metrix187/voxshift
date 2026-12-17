@@ -312,6 +312,24 @@ class App:
                           state="readonly", width=7)
         sm.grid(row=1, column=1, sticky="w", padx=8, pady=2)
         sm.bind("<<ComboboxSelected>>", lambda e: self._smoothing_changed())
+        # pitch / formant of the converted voice: applied live, remembered per voice
+        self.tone_vars: dict[str, tk.DoubleVar] = {}
+        self.tone_labels: dict[str, ttk.Label] = {}
+        for row, (name, label, span) in enumerate((("pitch", "Pitch", 12), ("formant", "Formant (voice size)", 6)),
+                                                  start=2):
+            ttk.Label(ai_grid, text=label).grid(row=row, column=0, sticky="w")
+            cell = ttk.Frame(ai_grid)
+            cell.grid(row=row, column=1, sticky="w", padx=8, pady=2)
+            var = self.tone_vars[name] = tk.DoubleVar(value=0.0)
+            scale = ttk.Scale(cell, from_=-span, to=span, variable=var, length=200,
+                              command=lambda _v: self._tone_moved())
+            scale.pack(side="left")
+            for event in ("<ButtonRelease-1>", "<KeyRelease>"):
+                scale.bind(event, lambda e: self._tone_saved())
+            self.tone_labels[name] = ttk.Label(cell, text="0", width=9)
+            self.tone_labels[name].pack(side="left", padx=(8, 0))
+        ttk.Button(ai_grid, text="Reset pitch and formant", command=self._tone_reset
+                   ).grid(row=4, column=1, sticky="w", padx=8, pady=2)
         self.del_btn = ttk.Button(self.ai_box, text="Delete voice", command=self._delete_voice)
         self.progress = ttk.Progressbar(right, mode="indeterminate", length=240)
 
@@ -367,6 +385,9 @@ class App:
         self.v_name.config(text=spec.get("name", key))
         self.v_desc.config(text=spec.get("description", ""))
         if is_ai(spec):
+            pitch, formant = (self.s.ai_tone.get(key)
+                              or (spec.get("pitch_semitones", 0.0), spec.get("formant_semitones", 0.0)))
+            self._tone_show(pitch, formant)
             self.ai_box.pack(anchor="w", pady=4, before=self.sb)
             self.del_btn.pack(anchor="w", pady=(6, 0)) if spec.get("_user") else self.del_btn.pack_forget()
         else:
@@ -389,10 +410,12 @@ class App:
         self.status.set(f"Loading {spec.get('name')}…")
         steps = int(self.steps.get())  # Tk state is read on the UI thread only
         smooth = smoothing_overrides(spec, self.smoothing.get())
+        pitch, formant = self._tone()
 
         def run():
             try:
-                proc = build_processor(spec, SR, diffusion_steps=steps, ai_mode="threaded", **smooth)
+                proc = build_processor(spec, SR, diffusion_steps=steps, ai_mode="threaded",
+                                       pitch_semitones=pitch, formant_semitones=formant, **smooth)
                 proc.warmup()
                 self.call_soon(lambda: token == self._load_token and self._apply_processor(proc, spec))
             except Exception as e:
@@ -409,8 +432,46 @@ class App:
 
     def _apply_processor(self, proc, spec):
         if self.engine:
+            if hasattr(proc, "set_tone"):  # the sliders may have moved while the voice was loading
+                proc.set_tone(*self._tone())
             self.engine.set_processor(proc)
             self._status_line()
+
+    # pitch / formant sliders (AI voices)
+    def _tone(self) -> tuple[float, float]:
+        """Slider positions in semitones, in half-semitone steps."""
+        return tuple(round(self.tone_vars[n].get() * 2) / 2 for n in ("pitch", "formant"))
+
+    def _tone_show(self, pitch: float, formant: float):
+        for name, value in (("pitch", pitch), ("formant", formant)):
+            self.tone_vars[name].set(float(value))
+        self._tone_text()
+
+    def _tone_text(self):
+        for name, value in zip(("pitch", "formant"), self._tone()):
+            self.tone_labels[name].config(text=f"{value:+g} st" if value else "0")
+
+    def _tone_moved(self):
+        self._tone_text()
+        proc = self.engine.processor if self.engine else None
+        if hasattr(proc, "set_tone"):
+            proc.set_tone(*self._tone())
+
+    def _tone_saved(self):
+        self._tone_moved()
+        key, tone = self.current_key, list(self._tone())
+        if not key:
+            return
+        if any(tone):
+            self.s.ai_tone[key] = tone
+        else:
+            self.s.ai_tone.pop(key, None)
+        self.s.save()
+        self._status_line()  # the pitch stage adds a little latency
+
+    def _tone_reset(self):
+        self._tone_show(0.0, 0.0)
+        self._tone_saved()
 
     def _steps_changed(self):
         self.s.diffusion_steps = int(self.steps.get())
@@ -428,6 +489,8 @@ class App:
         key = self.current_key
         if key and messagebox.askyesno("Delete voice", f"Delete '{self.presets[key].get('name')}'?"):
             delete_user_voice(key)
+            self.s.ai_tone.pop(key, None)
+            self.s.save()
             self.current_key = None
             self.refresh_voices(select="clean")
 

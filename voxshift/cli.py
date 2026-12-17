@@ -10,7 +10,8 @@ import numpy as np
 
 def _ai_overrides(a) -> dict:
     return {"diffusion_steps": a.diffusion_steps, "block_time": a.block_time,
-            "inference_cfg_rate": a.cfg_rate, "extra_time_right": a.lookahead}
+            "inference_cfg_rate": a.cfg_rate, "extra_time_right": a.lookahead,
+            "pitch_semitones": a.pitch, "formant_semitones": a.formant}
 
 
 def cmd_devices(a):
@@ -196,6 +197,9 @@ def build_parser() -> argparse.ArgumentParser:
         s.add_argument("--cfg-rate", type=float)
         s.add_argument("--lookahead", type=float,
                        help="AI right look-ahead in seconds (more delay, more accurate)")
+        s.add_argument("--pitch", type=float, help="AI voices: shift the converted voice's pitch (semitones)")
+        s.add_argument("--formant", type=float,
+                       help="AI voices: shift the converted voice's formants (semitones; lower = bigger, deeper)")
 
     s = sub.add_parser("convert", help="render a file through a voice")
     s.add_argument("input")

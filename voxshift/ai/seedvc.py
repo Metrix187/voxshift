@@ -390,6 +390,66 @@ class SeedVCStreamer:
         return infer[:n].cpu().numpy().astype(np.float64)
 
 
+TONE_RANGE = 12.0  # semitones either way for the pitch / formant controls
+
+
+class ToneShift:
+    """Pitch and formant offset applied to the converted voice.
+
+    The model takes pitch range and timbre from the reference recording; this
+    stage moves them afterwards, and can be changed while audio is running.
+    At 0 / 0 it is bypassed, so an untouched AI voice sounds exactly as before.
+    The shifter loses a few dB on upward shifts, so the level is matched to
+    the unshifted voice (slowly, over about half a second)."""
+
+    def __init__(self, sr: int, pitch: float = 0.0, formant: float = 0.0):
+        self.sr = sr
+        self.pitch = self.formant = 0.0
+        self._node = None
+        self._p_in = self._p_out = 0.0  # smoothed power before / after the shifter
+        self._gain = 1.0
+        self.set(pitch, formant)
+
+    def set(self, pitch: float = 0.0, formant: float = 0.0) -> None:
+        self.pitch = float(np.clip(pitch or 0.0, -TONE_RANGE, TONE_RANGE))
+        self.formant = float(np.clip(formant or 0.0, -TONE_RANGE, TONE_RANGE))
+        if self.pitch == 0 and self.formant == 0:
+            self._node = None
+        elif self._node is None:
+            from ..dsp.nodes import FormantPitchShifter
+            node = FormantPitchShifter(self.sr, semitones=self.pitch, formant_semitones=self.formant)
+            self._p_in = self._p_out = 0.0
+            self._gain = 1.0
+            self._dry = np.zeros(node.latency)  # the unshifted voice, delayed like the shifted one
+            self._node = node
+        else:  # live change: keep the running shifter's state, no click
+            self._node.set(semitones=self.pitch, formant_semitones=self.formant)
+
+    @property
+    def latency(self) -> int:
+        node = self._node
+        return node.latency if node is not None else 0
+
+    def process(self, x: np.ndarray) -> np.ndarray:
+        node = self._node  # read once: the UI thread may swap it
+        if node is None or not len(x):
+            return x
+        y = node.process(x)
+        # compare like with like: the shifter's output is late by its latency, so measure the
+        # input equally late; otherwise every word after a pause would start too loud
+        dry = np.concatenate([self._dry, x])
+        dry, self._dry = dry[: len(x)], dry[len(x):]
+        a = 1.0 - float(np.exp(-len(x) / (0.4 * self.sr)))
+        self._p_in += a * (float(np.mean(dry ** 2)) - self._p_in)
+        self._p_out += a * (float(np.mean(y ** 2)) - self._p_out)
+        gain = self._gain
+        if self._p_in > 1e-8 and self._p_out > 1e-10:  # in silence keep the last gain
+            gain = float(np.clip(np.sqrt(self._p_in / self._p_out), 0.5, 2.5))
+        ramp = np.linspace(self._gain, gain, len(x), endpoint=False)  # no steps between blocks
+        self._gain = gain
+        return y * ramp
+
+
 class SeedVCProcessor:
     """Adapts the fixed-block streamer to arbitrary host block sizes.
 
@@ -415,6 +475,7 @@ class SeedVCProcessor:
             self.streamer = SeedVCStreamer(self.model, sr, self.cfg)
         self.mode = mode
         self.sr = sr
+        self.tone = ToneShift(sr, spec.get("pitch_semitones", 0.0), spec.get("formant_semitones", 0.0))
         # inline: the host must call us with whole blocks; threaded
         # decouples, so the host keeps small low-latency buffers.
         self.preferred_blocksize = self.streamer.block_frame if mode == "inline" else None
@@ -438,7 +499,11 @@ class SeedVCProcessor:
 
     @property
     def latency(self) -> int:
-        return self.streamer.latency + self._prefill()
+        return self.streamer.latency + self._prefill() + self.tone.latency
+
+    def set_tone(self, pitch: float = 0.0, formant: float = 0.0) -> None:
+        """Shift the converted voice by ``pitch`` / ``formant`` semitones; safe while running."""
+        self.tone.set(pitch, formant)
 
     def set_reference(self, path: str) -> None:
         with self._lock:
@@ -495,4 +560,4 @@ class SeedVCProcessor:
         if len(self._out) < len(x):  # worker fell behind: emit silence rather than glitching
             self._out = np.concatenate([np.zeros(len(x) - len(self._out)), self._out])
         y, self._out = self._out[: len(x)], self._out[len(x):]
-        return y
+        return self.tone.process(y)
