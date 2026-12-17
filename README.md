@@ -6,6 +6,7 @@
 <a href="https://github.com/Metrix187/voxshift/releases/latest"><img src="https://img.shields.io/github/v/release/Metrix187/voxshift?label=download" alt="Latest release"></a>
 <a href="https://github.com/Metrix187/voxshift/releases"><img src="https://img.shields.io/github/downloads/Metrix187/voxshift/total" alt="Downloads"></a>
 <a href="LICENSE"><img src="https://img.shields.io/github/license/Metrix187/voxshift" alt="GPL-3.0"></a>
+<a href="https://github.com/Metrix187/voxshift/actions/workflows/tests.yml"><img src="https://github.com/Metrix187/voxshift/actions/workflows/tests.yml/badge.svg" alt="Tests"></a>
 </p>
 
 **VoxShift is a free, open-source real-time voice changer for Windows and an
