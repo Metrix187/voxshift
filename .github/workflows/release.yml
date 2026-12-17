@@ -1,0 +1,148 @@
+# Builds the Windows app and both installers on a GitHub-hosted runner, signs them through
+# SignPath once the project is set up there, and optionally publishes the GitHub release.
+# Run it from the Actions tab: Release > Run workflow.
+#
+# Signing switches on when the repository variable SIGNPATH_ORGANIZATION_ID exists
+# (Settings > Secrets and variables > Actions), along with the variables SIGNPATH_PROJECT_SLUG
+# and SIGNPATH_SIGNING_POLICY_SLUG and the secret SIGNPATH_API_TOKEN. Each signing request
+# waits for manual approval in SignPath: one for the two .exe files, then one for the installers.
+name: Release
+
+on:
+  workflow_dispatch:
+    inputs:
+      publish:
+        description: "Publish release v<version> on GitHub (notes from packaging/notes/<version>.md)"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write  # publish.py creates the release and its tag
+  actions: read    # SignPath downloads the unsigned workflow artifacts
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    runs-on: windows-2025
+    timeout-minutes: 240
+    env:
+      GH_TOKEN: ${{ github.token }}
+      SIGN: ${{ vars.SIGNPATH_ORGANIZATION_ID != '' }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: "3.12"
+
+      - name: Build dependencies
+        run: python -m pip install --disable-pip-version-check -r packaging/requirements-build.txt
+
+      - name: Inno Setup
+        run: |
+          if (-not (Test-Path "${env:ProgramFiles(x86)}\Inno Setup 6\ISCC.exe")) { choco install innosetup -y --no-progress }
+
+      - name: Version
+        id: version
+        run: |
+          $v = python -c "import runpy; print(runpy.run_path('voxshift/__init__.py')['__version__'])"
+          "version=$v" >> $env:GITHUB_OUTPUT
+          "VoxShift $v"
+
+      - name: AI voice pack (from the models-v1 release)
+        run: |
+          gh release download models-v1 --repo $env:GITHUB_REPOSITORY --dir build/models-v1
+          python -c "import json, pathlib; from voxshift.ai import model_pack as m; d = pathlib.Path('build/models-v1'); print(m.assemble(json.loads((d / 'manifest.json').read_text()), d, pathlib.Path('models')))"
+
+      - name: App (PyInstaller)
+        run: python packaging/build.py --no-installer
+
+      - name: Upload the unsigned executables
+        id: unsigned-exes
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-exes
+          path: |
+            build/dist/VoxShift/VoxShift.exe
+            build/dist/VoxShift/voxshift-cli.exe
+          if-no-files-found: error
+          retention-days: 1
+
+      - name: Sign the executables (approve the request in SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: app-exes
+          github-artifact-id: ${{ steps.unsigned-exes.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          output-artifact-directory: build/signed-exes
+
+      - name: Put the signed executables into the app
+        if: env.SIGN == 'true'
+        run: Copy-Item build/signed-exes/*.exe build/dist/VoxShift/ -Force
+
+      - name: Installers (Inno Setup)
+        run: |
+          python packaging/build.py --skip-pyinstaller
+          if ((Get-FileHash build/model-pack/manifest.json).Hash -ne (Get-FileHash build/models-v1/manifest.json).Hash) {
+            throw "the re-cut AI voice pack differs from release models-v1, so the web installer would fetch the wrong chunks"
+          }
+          python packaging/build.py --skip-pyinstaller --bundle-models
+
+      - name: Upload the unsigned installers
+        id: unsigned-installers
+        if: env.SIGN == 'true'
+        uses: actions/upload-artifact@v7
+        with:
+          name: unsigned-installers
+          path: build/VoxShift-Setup-*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 1
+
+      - name: Sign the installers (approve the request in SignPath)
+        if: env.SIGN == 'true'
+        uses: signpath/github-action-submit-signing-request@v3
+        with:
+          api-token: ${{ secrets.SIGNPATH_API_TOKEN }}
+          organization-id: ${{ vars.SIGNPATH_ORGANIZATION_ID }}
+          project-slug: ${{ vars.SIGNPATH_PROJECT_SLUG }}
+          signing-policy-slug: ${{ vars.SIGNPATH_SIGNING_POLICY_SLUG }}
+          artifact-configuration-slug: installers
+          github-artifact-id: ${{ steps.unsigned-installers.outputs.artifact-id }}
+          wait-for-completion: true
+          wait-for-completion-timeout-in-seconds: 3600
+          download-signed-artifact-timeout-in-seconds: 1800  # the offline installer is ~880 MB
+          output-artifact-directory: build/signed-installers
+
+      - name: Use the signed installers
+        if: env.SIGN == 'true'
+        run: |
+          Copy-Item build/signed-installers/*.exe build/ -Force
+          $bad = Get-ChildItem build/dist/VoxShift/*.exe, build/VoxShift-Setup-*.exe | Get-AuthenticodeSignature | Where-Object Status -ne Valid
+          if ($bad) { $bad | Format-Table Path, Status -AutoSize | Out-String | Write-Host; throw "some files are not validly signed" }
+
+      - name: Keep the installers
+        uses: actions/upload-artifact@v7
+        with:
+          name: VoxShift-${{ steps.version.outputs.version }}-installers
+          path: build/VoxShift-Setup-*.exe
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+      - name: Publish the release
+        if: inputs.publish
+        run: |
+          $notes = "packaging/notes/${{ steps.version.outputs.version }}.md"
+          if (-not (Test-Path $notes)) { throw "write $notes first" }
+          python packaging/publish.py --app --notes $notes

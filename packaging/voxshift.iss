@@ -21,6 +21,10 @@ AppVersion={#AppVersion}
 AppVerName=VoxShift {#AppVersion}
 AppPublisher=VoxShift
 AppPublisherURL=https://github.com/Metrix187/voxshift
+; product name + version on the setup .exe (code signing requires both)
+VersionInfoVersion={#AppVersion}
+VersionInfoProductName=VoxShift
+VersionInfoDescription=VoxShift Setup
 DefaultDirName={localappdata}\Programs\VoxShift
 DefaultGroupName=VoxShift
 DisableProgramGroupPage=yes

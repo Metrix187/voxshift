@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- SignPath artifact configuration, slug "app-exes".
+     The release workflow uploads the two VoxShift executables as one zip (upload-artifact),
+     and the signed ones go back into the app folder before Inno Setup packs it. -->
+<artifact-configuration xmlns="http://signpath.io/artifact-configuration/v1">
+  <zip-file>
+    <pe-file path="VoxShift.exe">
+      <authenticode-sign/>
+    </pe-file>
+    <pe-file path="voxshift-cli.exe">
+      <authenticode-sign/>
+    </pe-file>
+  </zip-file>
+</artifact-configuration>

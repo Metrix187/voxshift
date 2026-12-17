@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import os
 import subprocess
 import sys
 import time
@@ -20,6 +21,12 @@ ROOT = Path(__file__).resolve().parent.parent
 BUILD = ROOT / "build"
 sys.path.insert(0, str(ROOT))
 from voxshift.ai.model_pack import PACK_TAG, REPO  # noqa: E402
+
+# appended to every app release: other projects use the VoxShift name too, and the signing terms
+# ask for the code signing policy to be linked from release pages
+OFFICIAL_SOURCE = (f"\n\n---\nOfficial VoxShift installers are only published on "
+                   f"[github.com/{REPO}/releases](https://github.com/{REPO}/releases). "
+                   f"[Code signing policy](https://github.com/{REPO}#code-signing-policy)\n")
 
 
 def gh(*args, check=True) -> str:
@@ -31,8 +38,10 @@ def gh(*args, check=True) -> str:
 
 def ensure_release(tag: str, title: str, notes: str, latest: bool) -> int:
     if subprocess.run(["gh", "release", "view", tag, "--repo", REPO], capture_output=True).returncode:
+        # in GitHub Actions, tag the commit that was built rather than whatever main points at now
+        target = ["--target", os.environ["GITHUB_SHA"]] if os.environ.get("GITHUB_SHA") else []
         gh("release", "create", tag, "--repo", REPO, "--title", title, "--notes", notes,
-           f"--latest={'true' if latest else 'false'}")
+           f"--latest={'true' if latest else 'false'}", *target)
     return json.loads(gh("api", f"repos/{REPO}/releases/tags/{tag}"))["id"]
 
 
@@ -86,6 +95,10 @@ def main():
         if not exes:
             raise SystemExit(f"no installer for {ver} in {BUILD}: run packaging/build.py first")
         notes = a.notes.read_text(encoding="utf-8") if a.notes else f"VoxShift {ver}"
+        if "SHA-256:" not in notes:  # hashes of the files actually uploaded (signed ones, in CI)
+            notes = notes.rstrip() + "\n\nSHA-256:\n" + "".join(
+                f"- `{p.name}`: `{hashlib.sha256(p.read_bytes()).hexdigest()}`\n" for p in exes)
+        notes = notes.rstrip() + OFFICIAL_SOURCE
         rid = ensure_release(f"v{ver}", f"VoxShift {ver}", notes, latest=True)
         upload(f"v{ver}", rid, exes)
 

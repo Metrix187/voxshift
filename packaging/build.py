@@ -3,6 +3,7 @@
     python packaging/build.py            # -> build/dist/VoxShift/  (+ build/VoxShift-Setup-<ver>.exe)
     python packaging/build.py --no-installer
     python packaging/build.py --bundle-models   # offline installer (~880 MB) instead of the web installer
+    python packaging/build.py --skip-pyinstaller   # installer only, from the existing app folder (CI signs it first)
 
 Requires the dev environment once, to export the AI model to ONNX
 (`python -m voxshift export-onnx`); the resulting app needs no Python,
@@ -36,6 +37,8 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--no-installer", action="store_true")
     ap.add_argument("--bundle-models", action="store_true", help="offline installer with the AI model inside")
+    ap.add_argument("--skip-pyinstaller", action="store_true",
+                    help="reuse build/dist/VoxShift as it is (e.g. after its .exe files were signed)")
     args = ap.parse_args()
 
     missing = [f for f in MODEL_FILES if not (MODEL / f).is_file()]
@@ -44,9 +47,14 @@ def main():
     if not (ROOT / "voxshift" / "assets" / "voxshift.ico").is_file():
         subprocess.run([sys.executable, str(ROOT / "packaging" / "make_icon.py")], check=True)
 
-    print("== PyInstaller")
-    subprocess.run([sys.executable, "-m", "PyInstaller", str(ROOT / "packaging" / "voxshift.spec"), "--noconfirm",
-                    "--distpath", str(BUILD / "dist"), "--workpath", str(BUILD / "work")], check=True)
+    if args.skip_pyinstaller:
+        if not (DIST / "VoxShift.exe").is_file():
+            sys.exit(f"--skip-pyinstaller: no app in {DIST}; run without it first")
+    else:
+        print("== PyInstaller")
+        subprocess.run([sys.executable, "-m", "PyInstaller", str(ROOT / "packaging" / "voxshift.spec"),
+                        "--noconfirm", "--distpath", str(BUILD / "dist"), "--workpath", str(BUILD / "work")],
+                       check=True)
 
     shutil.rmtree(DIST / "models", ignore_errors=True)
     iscc_defines = []

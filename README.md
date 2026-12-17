@@ -19,6 +19,10 @@ telemetry.
 Get **`VoxShift-Setup-<version>.exe`** (about 60 MB) from
 [Releases](../../releases/latest) and run it.
 
+> Several other projects are also called VoxShift. This one lives at
+> [github.com/Metrix187/voxshift](https://github.com/Metrix187/voxshift), and
+> its installers are only published on that repo's Releases page.
+
 For a PC with no internet, or to keep a full copy, take
 **`VoxShift-Setup-<version>-offline.exe`** (about 880 MB) instead. It has the
 AI voices built in.
@@ -160,6 +164,13 @@ instead. `packaging/publish.py --models` and `--app` upload the voice pack
 and installer to GitHub releases. They go one file at a time with retries,
 and files already uploaded are skipped.
 
+Official releases are built by GitHub Actions
+([`.github/workflows/release.yml`](.github/workflows/release.yml)) from
+`packaging/requirements-build.txt` and the published AI voice pack, so no
+PyTorch is involved. The workflow signs the executables and installers
+(see [Code signing policy](#code-signing-policy)) and publishes the release
+with the notes in `packaging/notes/<version>.md`.
+
 The developer install can also run the AI voices in PyTorch with a CUDA-graph
 solver (`ai-whisper-small`, `ai-realtime`). These have lower latency on
 NVIDIA GPUs.
@@ -170,13 +181,38 @@ voxshift/
   ai/        Seed-VC streaming (PyTorch), ONNX export, ONNX Runtime + numpy backend
   audio/     PortAudio engine (mic -> voice -> soundboard -> limiter -> virtual mic + monitor), cable setup
   gui.py     desktop app · cli.py command line · settings/paths/winsys: app plumbing
-packaging/   PyInstaller spec, Inno Setup script, build.py, icon
+packaging/   PyInstaller spec, Inno Setup script, build.py / publish.py, release notes, SignPath configs
 ```
 
 ## Responsible use
 
 AI voices can imitate real people. Only convert to voices you have permission
 to use, and don't use VoxShift to deceive, harass or impersonate anyone.
+
+## Code signing policy
+
+Free code signing provided by [SignPath.io](https://about.signpath.io),
+certificate by [SignPath Foundation](https://signpath.org).
+
+* Committers and reviewers: [Metrix187](https://github.com/Metrix187)
+* Approvers: [Metrix187](https://github.com/Metrix187)
+
+Only VoxShift's own files are signed: `VoxShift.exe`, `voxshift-cli.exe` and
+the two setup programs. They are built from this repository by GitHub Actions,
+and every release is approved by hand before it is signed. Third-party
+libraries bundled with the app (listed in
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) keep their own signatures.
+Signing starts with the first release after SignPath approves the project;
+earlier installers are unsigned.
+
+**Privacy:** This program will not transfer any information to other networked
+systems unless specifically requested by the user or the person installing or
+operating it. VoxShift only goes online when you ask it to: setup and the app
+download the AI voice pack from this repository's GitHub releases, and setup
+downloads the VB-CABLE driver from vb-audio.com if you leave that box checked.
+Those downloads fall under
+[GitHub's privacy statement](https://docs.github.com/en/site-policy/privacy-policies/github-general-privacy-statement)
+and VB-Audio's own terms.
 
 ## License and credits
 
