@@ -22,11 +22,9 @@ BUILD = ROOT / "build"
 sys.path.insert(0, str(ROOT))
 from voxshift.ai.model_pack import PACK_TAG, REPO  # noqa: E402
 
-# appended to every app release: other projects use the VoxShift name too, and the signing terms
-# ask for the code signing policy to be linked from release pages
+# appended to every app release: other projects use the VoxShift name too
 OFFICIAL_SOURCE = (f"\n\n---\nOfficial VoxShift installers are only published on "
-                   f"[github.com/{REPO}/releases](https://github.com/{REPO}/releases). "
-                   f"[Code signing policy](https://github.com/{REPO}#code-signing-policy)\n")
+                   f"[github.com/{REPO}/releases](https://github.com/{REPO}/releases).\n")
 
 
 def gh(*args, check=True) -> str:

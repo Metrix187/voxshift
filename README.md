@@ -178,8 +178,8 @@ and files already uploaded are skipped.
 Official releases are built by GitHub Actions
 ([`.github/workflows/release.yml`](.github/workflows/release.yml)) from
 `packaging/requirements-build.txt` and the published AI voice pack, so no
-PyTorch is involved. The workflow signs the executables and installers
-(see [Code signing policy](#code-signing-policy)) and publishes the release
+PyTorch is involved. The workflow builds the app and installers, smoke-tests
+them, and publishes the release
 with the notes in `packaging/notes/<version>.md`.
 
 `packaging/build_msix.py` packs the same app folder as an MSIX for the
@@ -197,7 +197,7 @@ voxshift/
   ai/        Seed-VC streaming (PyTorch), ONNX export, ONNX Runtime + numpy backend
   audio/     PortAudio engine (mic -> voice -> soundboard -> limiter -> virtual mic + monitor), cable setup
   gui.py     desktop app · cli.py command line · settings/paths/winsys: app plumbing
-packaging/   PyInstaller spec, Inno Setup script, build.py / publish.py, release notes, SignPath configs
+packaging/   PyInstaller spec, Inno Setup script, build.py / publish.py, release notes
 ```
 
 ## Responsible use
@@ -205,21 +205,12 @@ packaging/   PyInstaller spec, Inno Setup script, build.py / publish.py, release
 AI voices can imitate real people. Only convert to voices you have permission
 to use, and don't use VoxShift to deceive, harass or impersonate anyone.
 
-## Code signing policy
+## Releases and privacy
 
-Free code signing provided by [SignPath.io](https://about.signpath.io),
-certificate by [SignPath Foundation](https://signpath.org).
-
-* Committers and reviewers: [Metrix187](https://github.com/Metrix187)
-* Approvers: [Metrix187](https://github.com/Metrix187)
-
-Only VoxShift's own files are signed: `VoxShift.exe`, `voxshift-cli.exe` and
-the two setup programs. They are built from this repository by GitHub Actions,
-and every release is approved by hand before it is signed. Third-party
-libraries bundled with the app (listed in
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)) keep their own signatures.
-Signing starts with the first release after SignPath approves the project;
-earlier installers are unsigned.
+The installers on the releases page are not code-signed yet, so Windows
+SmartScreen may warn before running them ("More info" → "Run anyway"). They
+are built from this repository by GitHub Actions, and each release lists the
+SHA-256 of every file so you can check your download.
 
 **Privacy:** This program will not transfer any information to other networked
 systems unless specifically requested by the user or the person installing or

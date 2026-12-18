@@ -47,7 +47,7 @@ number raised by one (0.3.1 is 1.3.1.0), because the Store does not accept a lea
 **Listing**
 
 - Category: Music (or Utilities & tools). Price: free.
-- Privacy policy URL: https://github.com/Metrix187/voxshift#code-signing-policy
+- Privacy policy URL: https://github.com/Metrix187/voxshift#releases-and-privacy
 - Website: https://github.com/Metrix187/voxshift
 - Support: https://github.com/Metrix187/voxshift/issues
 - Short description: Free, open-source real-time voice changer with live effects, local AI
