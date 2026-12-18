@@ -26,7 +26,11 @@ def test_manifest_is_filled_in_and_well_formed():
     assert identity.getAttribute("Version") == "1.3.1.0"
     assert doc.getElementsByTagName("PublisherDisplayName")[0].firstChild.data == "Slateweir Works"
     apps = {a.getAttribute("Id"): a.getAttribute("Executable") for a in doc.getElementsByTagName("Application")}
-    assert apps == {"VoxShift": "VoxShift.exe", "VoxShiftCli": "voxshift-cli.exe"}
+    assert apps == {"VoxShift": "VoxShift.exe"}  # the Store refuses a hidden second app
+    assert all(v.getAttribute("AppListEntry") != "none" for v in doc.getElementsByTagName("uap:VisualElements"))
+    aliases = [e.getAttribute("Executable") for e in doc.getElementsByTagName("uap5:Extension")
+               if e.getAttribute("Category") == "windows.appExecutionAlias"]
+    assert aliases == ["voxshift-cli.exe"]
 
 
 def test_this_process_is_not_packaged():

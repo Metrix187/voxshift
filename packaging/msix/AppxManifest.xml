@@ -2,8 +2,9 @@
 <!-- Microsoft Store package manifest. packaging/build_msix.py fills in the {placeholders}.
      Identity Name, Publisher and PublisherDisplayName must be copied from Partner Center
      (Product management > Product identity); the Store re-signs the package, so no certificate
-     is needed. The command-line tools are a second application so that they can carry the
-     console execution alias "voxshift-cli". -->
+     is needed. The command-line tools are reached through the console execution alias
+     "voxshift-cli" on the one application: the Store refuses a second application hidden from
+     the Start menu (AppListEntry="none") as a "headless app". -->
 <Package
   xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
   xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
@@ -31,7 +32,8 @@
     <DeviceCapability Name="microphone" />
   </Capabilities>
   <Applications>
-    <Application Id="VoxShift" Executable="VoxShift.exe" EntryPoint="Windows.FullTrustApplication">
+    <Application Id="VoxShift" Executable="VoxShift.exe" EntryPoint="Windows.FullTrustApplication"
+      desktop4:SupportsMultipleInstances="true">
       <uap:VisualElements DisplayName="VoxShift" Description="VoxShift real-time voice changer"
         BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
         Square44x44Logo="Assets\Square44x44Logo.png">
@@ -42,14 +44,6 @@
           EntryPoint="Windows.FullTrustApplication" uap10:Parameters="--minimized">
           <desktop:StartupTask TaskId="VoxShiftStartup" Enabled="false" DisplayName="VoxShift" />
         </desktop:Extension>
-      </Extensions>
-    </Application>
-    <Application Id="VoxShiftCli" Executable="voxshift-cli.exe" EntryPoint="Windows.FullTrustApplication"
-      desktop4:SupportsMultipleInstances="true">
-      <uap:VisualElements DisplayName="VoxShift command line" Description="VoxShift command line tools"
-        BackgroundColor="transparent" Square150x150Logo="Assets\Square150x150Logo.png"
-        Square44x44Logo="Assets\Square44x44Logo.png" AppListEntry="none" />
-      <Extensions>
         <uap5:Extension Category="windows.appExecutionAlias" Executable="voxshift-cli.exe"
           EntryPoint="Windows.FullTrustApplication">
           <uap5:AppExecutionAlias desktop4:Subsystem="console">
