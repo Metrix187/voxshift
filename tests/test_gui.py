@@ -113,3 +113,32 @@ def test_store_version_sends_the_user_to_vb_audio_instead_of_installing(app, mon
     app.install_cable()
     assert opened == [gui.VBCABLE_PAGE]
     app.quit()
+
+
+def test_new_ai_voice_deletes_its_temp_recording(app, tmp_path, monkeypatch):
+    """The 10 s clip is only kept as the saved voice's own copy, never left in the temp folder."""
+    from voxshift import gui
+    rec = tmp_path / "voxshift-rec-test"
+    rec.mkdir()
+    (rec / "recording.wav").write_bytes(b"RIFF")
+    saved = []
+    monkeypatch.setattr(gui, "create_ai_voice", lambda name, ref: saved.append(ref) or "my-x")
+    monkeypatch.setattr(gui.App, "refresh_voices", lambda self, select=None: None)
+    dlg = gui.NewAIVoiceDialog(app)
+    dlg._rec_dir = rec
+    dlg._recorded(rec / "recording.wav")
+    dlg.name.insert(0, "Me")
+    dlg.create()
+    assert saved == [str(rec / "recording.wav")]
+    assert not rec.exists()
+
+
+def test_closing_the_dialog_deletes_an_unused_recording(app, tmp_path):
+    from voxshift import gui
+    rec = tmp_path / "voxshift-rec-test"
+    rec.mkdir()
+    dlg = gui.NewAIVoiceDialog(app)
+    dlg._rec_dir = rec
+    dlg._recorded(rec / "recording.wav")
+    dlg.destroy()
+    assert not rec.exists()

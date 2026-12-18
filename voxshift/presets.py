@@ -85,7 +85,7 @@ def load_spec(name_or_path: str) -> dict:
 
 
 def create_ai_voice(name: str, reference: str, base: str = "ai-whisper-small-onnx") -> str:
-    """Save a personal AI voice ("Voicelab"): copy the reference recording into
+    """Save a personal AI voice: copy the reference recording into
     the user data folder and write a preset pointing at it. Returns its key."""
     slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "voice"
     key = f"my-{slug}"

@@ -212,7 +212,7 @@ SmartScreen may warn before running them ("More info" → "Run anyway"). They
 are built from this repository by GitHub Actions, and each release lists the
 SHA-256 of every file so you can check your download.
 
-**Privacy:** This program will not transfer any information to other networked
+**Privacy:** (full policy: [docs/PRIVACY.md](docs/PRIVACY.md)) This program will not transfer any information to other networked
 systems unless specifically requested by the user or the person installing or
 operating it. VoxShift only goes online when you ask it to: setup and the app
 download the AI voice pack from this repository's GitHub releases, and setup

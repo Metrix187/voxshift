@@ -10,6 +10,7 @@ import logging
 import logging.handlers
 import os
 import queue
+import shutil
 import sys
 import tempfile
 import threading
@@ -32,11 +33,12 @@ log = logging.getLogger("voxshift")
 
 # ---------------------------------------------------------------------- dialogs
 class NewAIVoiceDialog(tk.Toplevel):
-    """Voicelab-style dialog: name + a reference clip (file or 10 s recording)."""
+    """Name + a reference clip (file or 10 s recording)."""
 
     def __init__(self, app: "App"):
         super().__init__(app.root)
         self.app, self.reference = app, None
+        self._rec_dir: Path | None = None  # temp folder of the 10 s recording, removed with the dialog
         self.title("New AI voice")
         self.resizable(False, False)
         self.transient(app.root)
@@ -71,7 +73,9 @@ class NewAIVoiceDialog(tk.Toplevel):
         import soundfile as sf
         dev = self.app.engine.input_device if self.app.engine else None
         self.rec_btn.state(["disabled"])
-        out = Path(tempfile.mkdtemp()) / "recording.wav"
+        self._drop_recording()
+        self._rec_dir = Path(tempfile.mkdtemp(prefix="voxshift-rec-"))
+        out = self._rec_dir / "recording.wav"
 
         def run():
             try:
@@ -91,6 +95,18 @@ class NewAIVoiceDialog(tk.Toplevel):
     def _recorded(self, path):
         self.reference = str(path)
         self.ref_label.config(text="Recorded 10 s")
+
+    def _drop_recording(self):
+        """Delete the temp recording: once saved, the voice keeps its own copy in references."""
+        if self._rec_dir:
+            shutil.rmtree(self._rec_dir, ignore_errors=True)
+            if self.reference and Path(self.reference).parent == self._rec_dir:
+                self.reference = None
+            self._rec_dir = None
+
+    def destroy(self):
+        self._drop_recording()
+        super().destroy()
 
     def create(self):
         name = self.name.get().strip()

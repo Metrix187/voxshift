@@ -47,35 +47,51 @@ number raised by one (0.3.1 is 1.3.1.0), because the Store does not accept a lea
 **Listing**
 
 - Category: Music (or Utilities & tools). Price: free.
-- Privacy policy URL: https://github.com/Metrix187/voxshift#releases-and-privacy
+- Privacy policy URL: https://github.com/Metrix187/voxshift/blob/main/docs/PRIVACY.md
 - Website: https://github.com/Metrix187/voxshift
 - Support: https://github.com/Metrix187/voxshift/issues
-- Short description: Free, open-source real-time voice changer with live effects, local AI
-  voice conversion and a soundboard.
-- Description:
+- Additional license terms: GPL-3.0, https://github.com/Metrix187/voxshift/blob/main/LICENSE
+- Copyright: © 2026 Slateweir Works
+- Short description: Free, open-source real-time voice changer for Discord, OBS and games,
+  with live effects, local AI voices and a soundboard.
+- Description (the driver dependency goes first, as Store policy 10.2.4 asks):
 
-  > VoxShift changes your voice in real time for Discord, OBS and games. It is free and open
-  > source, and everything runs on your own PC: no account, no subscription, no telemetry.
+  > VoxShift needs a virtual audio cable to be heard by other apps. It works with the free
+  > VB-CABLE driver by VB-Audio (vb-audio.com/Cable), which you install separately. After
+  > that, pick "CABLE Output" as your microphone in Discord, OBS or your game.
   >
-  > • 20 live voices: robot, demon, deep, chipmunk, radio, telephone, cave, alien, ghost,
-  >   auto-tune and more
-  > • AI voices from a short recording, converted locally on your GPU, with quality,
-  >   smoothing, pitch and formant controls
-  > • Soundboard: play your own sounds into your microphone
+  > VoxShift changes your voice in real time. It's free and open source, and everything runs
+  > on your own PC: no account, no subscription, no telemetry, no ads.
+  >
+  > • 20 live voices: robot, demon, deep, chipmunk, male to female, female to male, radio,
+  >   telephone, megaphone, cave, alien, ghost, auto-tune and more
+  > • AI voices from a short clip or a 10-second recording, converted on your own GPU, with
+  >   quality, smoothing, pitch and formant controls
+  > • A soundboard that plays your own sounds into your microphone
   > • Hear myself monitoring, global hotkeys and a tray icon
+  > • A warning when other apps can't hear you, with one-click fixes and a diagnostics report
   > • Make your own effect voices as small JSON files
   >
-  > To be heard by other apps VoxShift needs a virtual audio cable. It works with the free
-  > VB-CABLE driver by VB-Audio (vb-audio.com/Cable), which you install separately; then
-  > choose "CABLE Output" as the microphone in Discord, OBS or your game.
-  >
   > AI voices need a DirectX 12 graphics card and a one-time download of about 820 MB.
-  > Only convert to voices you have permission to use.
+  > Only make AI voices from people who have agreed to it.
+  >
+  > Source code and help: github.com/Metrix187/voxshift
 
+- Product features (one per line): 20 real-time voice effects · Local AI voice conversion on
+  any DirectX 12 GPU · Create an AI voice from a 10-second recording · Pitch, formant,
+  quality and smoothing controls for AI voices · Soundboard that plays into your mic · Hear
+  myself monitoring · Global hotkeys and tray icon · Routing warnings and one-click fixes ·
+  Works with Discord, OBS and games through VB-CABLE · No account, no telemetry, no ads ·
+  Free and open source (GPL-3.0)
+- Search terms (up to 7): voice changer, voice modulator, AI voice changer, Discord voice
+  changer, soundboard, real-time voice, streaming voice
 - System requirements: Windows 10 version 2004 or later, x64; DirectX 12 GPU recommended.
-- Screenshots: at least one at 1366x768 or larger.
-- Age rating questionnaire: no violence, sexual content, gambling or user-to-user
-  communication inside the app; it does not share the user's location or personal data.
+- Screenshots (1366x768 or larger): `docs/screenshot-voices.png`, `docs/screenshot-ai-voice.png`.
+- Age rating questionnaire: an app, not a game, browser or social app. No violence, blood,
+  fear, sexual content, nudity, crude humor, strong language, drugs, alcohol, tobacco or
+  gambling. No user-to-user communication or content sharing inside the app (the voice goes
+  to other apps, VoxShift has no chat). Does not share location or collect personal
+  information. No purchases. No unrestricted internet access.
 
 ## Testing a packaged install
 
