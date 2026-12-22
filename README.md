@@ -27,6 +27,10 @@ telemetry.
 
 If VoxShift is useful to you, a star helps other people find it.
 
+It's free and staying free. If you'd like to chip in, you can
+[tip me on Ko-fi](https://ko-fi.com/metrix187), which helps pay for the tools I
+build it with :3
+
 ## Download
 
 Get **`VoxShift-Setup-<version>.exe`** (about 60 MB) from
