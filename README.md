@@ -54,8 +54,9 @@ The standard installer is a web installer:
 > The installer isn't code-signed yet, so Windows SmartScreen may say
 > "unrecognized app". Choose **More info → Run anyway**.
 
-**Microsoft Store (coming soon):** VoxShift is in Microsoft's review for the
-[Microsoft Store](https://apps.microsoft.com/detail/9PN1TV46K58B). Microsoft
+**Microsoft Store:** you can also get VoxShift from the
+[Microsoft Store](https://apps.microsoft.com/detail/9PN1TV46K58B), or run
+`winget install 9PN1TV46K58B --source msstore`. Microsoft
 signs the Store copy, so there's no SmartScreen warning. The Store doesn't allow
 apps to install drivers, so you install [VB-CABLE](https://vb-audio.com/Cable/)
 yourself; the app opens the download page for you.
@@ -195,7 +196,7 @@ with the notes in `packaging/notes/<version>.md`.
 `packaging/build_msix.py` packs the same app folder as an MSIX for the
 Microsoft Store, which signs the package itself. Store rules don't let an app
 install drivers, so a Store copy of VoxShift doesn't set up VB-CABLE for you:
-it opens vb-audio.com instead. The Store copy is in Microsoft's review.
+it opens vb-audio.com instead.
 
 The developer install can also run the AI voices in PyTorch with a CUDA-graph
 solver (`ai-whisper-small`, `ai-realtime`). These have lower latency on
